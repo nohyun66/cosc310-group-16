@@ -1,5 +1,6 @@
 from pydantic import BaseModel
 from app.schemas.cart import CartItemResponse
+from typing import Literal
 
 class OrderResponse(BaseModel):
     id: str
@@ -11,3 +12,14 @@ class OrderResponse(BaseModel):
     total_cents: int
     status: str
     created_at: str
+
+class OrderStatusUpdate(BaseModel):
+    status: Literal[
+        "created",
+        "confirmed",
+        "preparing",
+        "ready",
+        "out_for_delivery",
+        "delivered",
+        "cancelled",
+    ]

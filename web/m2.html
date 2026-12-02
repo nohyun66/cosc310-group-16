@@ -18,7 +18,28 @@
 </fieldset>
 <fieldset><legend>2. Restaurants / Menu</legend><button onclick="restaurants()">Browse restaurants</button><select id="restaurants" onchange="menu()"><option value="">Select restaurant</option></select><div id="menu"></div></fieldset>
 <fieldset><legend>3. Cart / Checkout</legend><button onclick="cart()">Refresh cart</button><button onclick="clearCart()">Clear cart</button><button onclick="checkout()">Checkout</button><div id="cart"></div></fieldset>
-<fieldset><legend>4. Orders</legend><button onclick="orders()">My orders</button><div id="orders"></div></fieldset><pre id="status">Ready.</pre>
+<fieldset>
+    <legend>4. Orders</legend>
+    <button onclick="orders()">My orders</button>
+    <div id="orders"></div>
+</fieldset>
+
+<fieldset id="order-management" hidden>
+    <legend>5. Order management — Admin</legend>
+
+    <label for="managed-order-id">Order ID:</label>
+    <input id="managed-order-id" placeholder="Paste an order ID">
+
+    <div>
+        <button onclick="progressOrder('confirmed')">Confirm order</button>
+        <button onclick="progressOrder('preparing')">Start preparation</button>
+        <button onclick="progressOrder('ready')">Mark ready</button>
+    </div>
+
+    <p>Progress orders one step at a time: created → confirmed → preparing → ready.</p>
+</fieldset>
+
+<pre id="status">Ready.</pre>
 <script>
 let token='';const $=id=>document.getElementById(id);
 async function api(path, method='GET', data){const r=await fetch(path,{method,headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},...(data?{body:JSON.stringify(data)}:{})});const j=r.status===204?{}:await r.json();if(!r.ok)throw Error(JSON.stringify(j));return j}
@@ -28,6 +49,7 @@ async function register(){await go(()=>api('/customers/register','POST',{name:$(
 
 async function login() {
     token = '';
+    showOrderManagement(null);
     $('cart').replaceChildren();
     $('orders').replaceChildren();
 
@@ -38,6 +60,15 @@ async function login() {
         });
 
         token = result.access_token;
+
+        try {
+            const profile = await api('/customers/me');
+            showOrderManagement(profile);
+        } catch (error) {
+            token = '';
+            throw error;
+        }
+
         return 'Signed in';
     });
 }
@@ -58,6 +89,7 @@ async function quickTestLogin() {
 async function myProfile() {
     await go(async () => {
         const profile = await api('/customers/me');
+        showOrderManagement(profile);
 
         $('name').value = profile.name;
         $('email').value = profile.email;
@@ -87,6 +119,7 @@ async function deactivateAccount() {
         await api('/customers/me', 'DELETE');
 
         token = '';
+        showOrderManagement(null);
         $('password').value = '';
         $('cart').replaceChildren();
         $('orders').replaceChildren();
@@ -199,9 +232,7 @@ async function checkout() {
     showCart(updatedCart);
 
     const updatedOrders = await api('/orders');
-    $('orders').textContent = updatedOrders
-      .map(o => `${o.id}: $${(o.total_cents / 100).toFixed(2)} (${o.status})`)
-      .join('\n');
+    showOrders(updatedOrders);
   } catch (refreshError) {
     $('status').textContent +=
       `\nOrder saved, but page refresh failed: ${refreshError.message}`;
@@ -209,5 +240,99 @@ async function checkout() {
 }
 
 
-async function orders(){await go(async()=>{const x=await api('/orders');$('orders').textContent=x.map(o=>`${o.id}: $${(o.total_cents/100).toFixed(2)} (${o.status})`).join('\n');return x})}
-</script></body></html>
+function showOrderManagement(profile) {
+    const isAdmin = profile?.role === 'admin';
+
+    $('order-management').hidden = !isAdmin;
+
+    if (!isAdmin) {
+        $('managed-order-id').value = '';
+    }
+}
+
+function showOrders(orderList) {
+    const container = $('orders');
+    container.replaceChildren();
+
+    if (orderList.length === 0) {
+        container.textContent = 'No orders yet.';
+        return;
+    }
+
+    for (const order of orderList) {
+        const row = document.createElement('div');
+
+        const summary = document.createElement('p');
+        summary.textContent =
+            `${order.id}: $${(order.total_cents / 100).toFixed(2)} (${order.status})`;
+
+        row.append(summary);
+
+        if (['created', 'confirmed'].includes(order.status)) {
+            const cancel = document.createElement('button');
+            cancel.textContent = 'Cancel order';
+            cancel.onclick = () => cancelOrder(order.id);
+            row.append(cancel);
+        }
+
+        container.append(row);
+    }
+}
+
+async function submitOrderChange(path, method, data) {
+    let updated;
+
+    try {
+        updated = await api(path, method, data);
+    } catch (error) {
+        $('status').textContent =
+            `Order update failed: ${error.message}`;
+        return;
+    }
+
+    $('status').textContent =
+        `Order ${updated.id} is now ${updated.status}.`;
+
+    try {
+        showOrders(await api('/orders'));
+    } catch (error) {
+        $('status').textContent +=
+            `\nOrder saved, but history refresh failed: ${error.message}`;
+    }
+
+    return updated;
+}
+
+async function cancelOrder(orderId) {
+    if (!confirm('Cancel this order?')) {
+        return;
+    }
+
+    return submitOrderChange(
+        `/orders/${encodeURIComponent(orderId)}/cancel`,
+        'POST'
+    );
+}
+
+async function progressOrder(status) {
+    const orderId = $('managed-order-id').value.trim();
+
+    if (!orderId) {
+        $('status').textContent = 'Enter an order ID first.';
+        return;
+    }
+
+    return submitOrderChange(
+        `/orders/${encodeURIComponent(orderId)}/status`,
+        'PATCH',
+        { status }
+    );
+}
+
+async function orders() {
+    await go(async () => {
+        const result = await api('/orders');
+        showOrders(result);
+        return result;
+    });
+}</script></body></html>

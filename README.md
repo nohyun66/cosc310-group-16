@@ -78,6 +78,8 @@ Press `Ctrl+C` to exit the application.
 | `POST` | `/checkout` | Create an order from the cart |
 | `GET` | `/orders` | List the customer's orders |
 | `GET` | `/orders/{order_id}` | Get one of the customer's orders |
+| `PATCH` | `/orders/{order_id}/status` | Admin: progress an order through its allowed states |
+| `POST` | `/orders/{order_id}/cancel` | Cancel an eligible order belonging to the signed-in user |
 
 Protected endpoints require a bearer token. To receive one, login with valid credentials 
 and a token will be included in the response body.
