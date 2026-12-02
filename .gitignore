@@ -9,3 +9,8 @@ data/test_*.json
 data/commerce.json
 .coverage
 htmlcov/
+frontend-m3.tar
+backend-m3.tar
+
+!docs/milestone3/data/
+!docs/milestone3/data/*.json

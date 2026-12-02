@@ -1,0 +1,78 @@
+# M3 Docker Deployment
+
+## Requirements
+Docker with Linux-container support and Docker Compose V2.
+Tested with Docker 27.1.1 and Compose 2.29.1.
+
+Ports 8000 and 8080 must be available.
+
+## Deploy the supplied images
+Place frontend-m3.tar and backend-m3.tar in the repository root.
+
+From the repository root:
+
+```powershell
+docker image load -i frontend-m3.tar
+docker image load -i backend-m3.tar
+docker compose up -d --no-build --pull never
+docker compose ps
+```
+
+This deployment uses the supplied images without rebuilding them.
+Host Python and application dependencies are not required.
+
+## Access
+- Restaurant page: http://localhost:8080/
+- Ordering page: http://localhost:8080/m2.html
+- API documentation: http://localhost:8000/docs
+- Health through the frontend proxy: http://localhost:8080/health
+
+## Demo accounts
+| Role | Email | Password |
+|---|---|---|
+| Customer | testcart03@example.com | Test123456! |
+| Admin | admin@example.com | Admin123456! |
+
+Quick Test Login uses the customer account.
+
+## Verify the application
+Sign in as the customer, select a restaurant, add an item, check out,
+and retrieve the order using My orders.
+
+To run automated tests inside the backend container:
+
+```powershell
+docker compose exec backend python -m pytest -q
+```
+
+## Persistent data
+Docker uses docs/milestone3/data, mounted at /app/data inside the backend.
+Accounts, carts, and orders remain after containers are removed and recreated.
+
+Login sessions are held in memory. Sign in again after restarting the backend.
+
+## Stop
+From the repository root:
+
+```powershell
+docker compose down
+```
+
+The mounted data files remain on disk.
+
+## Build and export images
+For development:
+
+```powershell
+docker compose up --build -d
+```
+
+Before final submission, build and test both images from the final assessed
+M3 commit. Update demonstration data and credentials for all implemented roles.
+
+Export the images:
+
+```powershell
+docker image save -o frontend-m3.tar cosc310-group16-frontend:m3
+docker image save -o backend-m3.tar cosc310-group16-backend:m3
+```

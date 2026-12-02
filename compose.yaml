@@ -1,0 +1,4 @@
+name: cosc310-group16-m3
+
+include:
+  - ./docs/milestone3/docker-compose.yml
