@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin Reports</title>
+  <style>
+    body { font: 16px Arial, sans-serif; margin: 24px; max-width: 1000px; }
+    input, button { padding: 8px; margin: 5px; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 24px; }
+    th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+    #status { white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <p><a href="/">Back to restaurants</a></p>
+  <h1>Admin Reports</h1>
+
+  <form id="login-form" onsubmit="signIn(event)">
+    <label>
+      Email
+      <input id="email" type="email" required autocomplete="username">
+    </label>
+    <label>
+      Password
+      <input id="password" type="password" required
+             autocomplete="current-password">
+    </label>
+    <button id="login-button" type="submit">Sign in</button>
+  </form>
+
+  <p id="status" role="status">Sign in with an admin account.</p>
+
+  <section id="reports" hidden>
+    <button id="refresh-button" onclick="loadReports()">Refresh reports</button>
+    <button onclick="signOut()">Sign out</button>
+
+    <h2>Revenue by restaurant</h2>
+    <p>Delivered orders only.</p>
+    <table>
+      <thead><tr><th>Restaurant ID</th><th>Revenue</th></tr></thead>
+      <tbody id="revenue"></tbody>
+    </table>
+
+    <h2>Most-ordered items</h2>
+    <p>Quantities across non-cancelled orders.</p>
+    <table>
+      <thead>
+        <tr><th>Item ID</th><th>Item name</th><th>Quantity ordered</th></tr>
+      </thead>
+      <tbody id="items"></tbody>
+    </table>
+
+    <h2>Order counts by status</h2>
+    <p>Includes cancelled orders.</p>
+    <table>
+      <thead><tr><th>Status</th><th>Orders</th></tr></thead>
+      <tbody id="counts"></tbody>
+    </table>
+  </section>
+
+  <script>
+    let token = '';
+    const $ = id => document.getElementById(id);
+
+    function clearReports() {
+      for (const id of ['revenue', 'items', 'counts']) {
+        $(id).replaceChildren();
+      }
+    }
+
+    function signOut() {
+      token = '';
+      clearReports();
+      $('reports').hidden = true;
+      $('login-form').hidden = false;
+      $('password').value = '';
+      $('status').textContent = 'Signed out.';
+    }
+
+    async function api(path, method = 'GET', data) {
+      const response = await fetch(path, {
+        method,
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: 'Bearer ' + token } : {})
+        },
+        ...(data === undefined ? {} : { body: JSON.stringify(data) })
+      });
+
+      const text = await response.text();
+      let body;
+      try {
+        body = text ? JSON.parse(text) : {};
+      } catch {
+        body = { detail: text };
+      }
+
+      if (!response.ok) {
+        const detail = body.detail ?? body;
+        const error = new Error(
+          'HTTP ' + response.status + ': ' +
+          (typeof detail === 'string' ? detail : JSON.stringify(detail))
+        );
+        error.status = response.status;
+        throw error;
+      }
+
+      return body;
+    }
+
+    function renderRows(id, rows, columns) {
+      const container = $(id);
+      container.replaceChildren();
+
+      if (!rows.length) {
+        const row = document.createElement('tr');
+        const cell = document.createElement('td');
+        cell.colSpan = columns.length;
+        cell.textContent = 'No data to report.';
+        row.append(cell);
+        container.append(row);
+        return;
+      }
+
+      for (const value of rows) {
+        const row = document.createElement('tr');
+
+        for (const column of columns) {
+          const cell = document.createElement('td');
+          cell.textContent = column(value);
+          row.append(cell);
+        }
+
+        container.append(row);
+      }
+    }
+
+    async function loadReports() {
+      const requestedToken = token;
+      $('refresh-button').disabled = true;
+      clearReports();
+      $('status').textContent = 'Loading reports...';
+
+      try {
+        const [revenue, items, counts] = await Promise.all([
+          api('/reports/revenue'),
+          api('/reports/top-items'),
+          api('/reports/order-counts')
+        ]);
+
+        if (token !== requestedToken) return;
+
+        renderRows('revenue', revenue, [
+          row => row.restaurant_id,
+          row => '$' + (row.revenue_cents / 100).toFixed(2)
+        ]);
+        renderRows('items', items, [
+          row => row.item_id,
+          row => row.name,
+          row => row.quantity_ordered
+        ]);
+        renderRows('counts', counts, [
+          row => row.status,
+          row => row.count
+        ]);
+
+        $('status').textContent = 'Reports loaded.';
+      } catch (error) {
+        if (token !== requestedToken) return;
+        if (error.status === 401 || error.status === 403) signOut();
+        $('status').textContent = error.message;
+      } finally {
+        $('refresh-button').disabled = false;
+      }
+    }
+
+    async function signIn(event) {
+      event.preventDefault();
+      if ($('login-button').disabled) return;
+
+      const credentials = {
+        email: $('email').value.trim(),
+        password: $('password').value
+      };
+
+      signOut();
+      $('login-button').disabled = true;
+      $('status').textContent = 'Signing in...';
+
+      try {
+        const result = await api('/customers/login', 'POST', credentials);
+        token = result.access_token;
+
+        const profile = await api('/customers/me');
+        if (profile.role !== 'admin') {
+          throw new Error('Admin access required.');
+        }
+
+        $('login-form').hidden = true;
+        $('reports').hidden = false;
+        await loadReports();
+      } catch (error) {
+        signOut();
+        $('status').textContent = error.message;
+      } finally {
+        $('login-button').disabled = false;
+      }
+    }
+  </script>
+</body>
+</html>
