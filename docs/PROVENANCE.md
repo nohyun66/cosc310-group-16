@@ -237,3 +237,13 @@ You normally do not need to record situations like:
 - Influence: Applied generated changes and verified them with automated
   tests and manual browser testing.
 - PR: #58 
+
+### Entry 23 
+- Student(s): Logan 
+- Artifact: app/services/cart_service.py, app/services/delivery_service.py, app/schemas/delivery.py, app/api/routes/delivery_router.py, app/main.py, tests/test_delivery_api.py, app/schemas/order.py, app/api/routes/cart_router.py, tests/test_checkout.py, tests/test_order_lifecycle.py
+- Label: AI-GENERATED
+- AI tool: ChatGPT
+- Purpose: Implement M3 delivery management and maintain consistent order and delivery states. Strengthen checkout validation, preserve historical order details, and handle persistence failures safely.
+- Influence: Used and adapted generated service, schema, router, tests, endpoint documentation, and merge-resolution guidance.
+- Validation: 111 tests passed inside Docker. Manually verified delivery creation, driver assignment, dispatch, completion, and the associated order becoming delivered.
+- PR: #69
