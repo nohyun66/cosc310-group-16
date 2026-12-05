@@ -247,3 +247,24 @@ You normally do not need to record situations like:
 - Influence: Used and adapted generated service, schema, router, tests, endpoint documentation, and merge-resolution guidance.
 - Validation: 111 tests passed inside Docker. Manually verified delivery creation, driver assignment, dispatch, completion, and the associated order becoming delivered.
 - PR: #69
+
+### Entry 24
+- Student(s): Tom
+- Artifact: m2.html
+- Label: AI-GENERATED
+- AI tool: Copilot
+- Purpose: A basic frontend for delivery services that can only be accessed when the user has admin access
+- Influence: Adapted the generated html
+- Validation: Manual testing of the new frontend features. No tests written since only existing API endpoints were used.
+- PR: #70
+
+### Entry 25
+- Student(s): Tom
+- Artifact: README.md
+- Label: AI-GENERATED
+- AI tool: Copilot
+- Purpose: Update the Repository Structure and API endpoint paths to match current state
+- Influence: Adapted the generated markdown
+- PR: #70
+
+

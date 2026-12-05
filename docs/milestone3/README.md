@@ -1,7 +1,7 @@
 ## Docker deployment for M3
 
 Use the assessed Git tag or commit listed in the submission PDF.
-Place frontend-m3.tar and backend-m3.tar in the repository root.
+Place frontend-m3.tar and backend-m3.tar (downloaded under the M3 release) in the repository root.
 
 With Docker running in Linux-container mode, run from the repository root:
 
@@ -38,22 +38,16 @@ Quick Test Login uses the customer account.
 1. Open http://localhost:8080/m2.html and sign in with the customer demo account.
 2. Select a restaurant, add an item, and check out.
 3. Confirm the cart is empty and the order appears in My orders. Record its ID and total.
-4. Open http://localhost:8080/docs.
-5. Use POST /customers/login with the admin demo credentials.
-6. Copy the returned access_token into Authorize.
-7. Use PATCH /orders/{order_id}/status to progress the order through:
-   confirmed → preparing → ready.
-8. Use POST /orders/{order_id}/delivery to create its delivery.
-9. Use PATCH /orders/{order_id}/delivery/driver with:
-   {"driver_id": "driver-1"}
-10. Use PATCH /orders/{order_id}/delivery/status first with:
-    {"status": "out_for_delivery"}
-    and then:
-    {"status": "delivered"}
-11. Refresh the customer's My orders page and confirm the order is delivered.
-12. Check GET /reports/revenue, GET /reports/top-items, and
-    GET /reports/order-counts. Restaurant revenue should include the
-    delivered order's total.
+4. On the same page, sign in with the admin demo account.
+5. In Order management, enter the order ID and progress it by clicking
+   Confirm order, Start preparation, and Mark ready in sequence.
+6. In Delivery management, enter the same order ID and click Create delivery.
+7. Enter a driver ID (for example, `driver-1`) and click Assign driver.
+8. Click Mark out for delivery, then Complete delivery.
+9. Sign in again with the customer account, refresh My orders, and confirm
+   the order is delivered.
+10. Open http://localhost:8080/reports.html, sign in with the admin account,
+    and confirm the delivered order's total is included in restaurant revenue.
 
 Reporting frontend: http://localhost:8080/reports.html
 

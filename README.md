@@ -74,7 +74,7 @@ Press `Ctrl+C` to exit the application.
 | Method | Path | Description |
 |---|---|---|
 | `GET` | `/health` | Check whether the API is running |
-| `GET` | `/restaurants` | Get all restaurants |
+| `GET` | `/restaurants` | Get restaurants; optionally filter by `search` and/or `cuisine` |
 | `GET` | `/restaurants/{restaurant_id}` | Get one restaurant by ID |
 | `GET` | `/restaurants/{restaurant_id}/menu` | Get a restaurant menu |
 | `GET` | `/restaurants/{restaurant_id}/menu/{item_id}` | Get one menu item |
@@ -97,6 +97,10 @@ Press `Ctrl+C` to exit the application.
 | `GET` | `/orders/{order_id}/delivery` | Get delivery information; order owner or admin |
 | `PATCH` | `/orders/{order_id}/delivery/driver` | Assign a driver before dispatch; admin only |
 | `PATCH` | `/orders/{order_id}/delivery/status` | Dispatch or complete delivery and update the order; admin only |
+| `POST` | `/restaurants` | Create a restaurant; admin only |
+| `PUT` | `/restaurants/{restaurant_id}` | Update a restaurant; admin only |
+| `POST` | `/restaurants/{restaurant_id}/menu` | Add a menu item; admin only |
+| `PUT` | `/restaurants/{restaurant_id}/menu/{item_id}` | Update a menu item; admin only |
 | `GET` | `/reports/revenue` | Delivered-order revenue grouped by restaurant; admin only |
 | `GET` | `/reports/top-items` | Item quantities across non-cancelled orders; admin only |
 | `GET` | `/reports/order-counts` | Order counts grouped by status; admin only |
@@ -129,61 +133,91 @@ python -m pytest -v
 
 ```text
 .
-├── app/                         # FastAPI application
-│   ├── api/                     # API routes
-│   │   └── routes/
-│   │       ├── auth_router.py
-│   │       ├── cart_router.py
-│   │       ├── customer_router.py
-│   │       ├── item_router.py
-│   │       ├── order_router.py
-│   │       └── restaurant_router.py
-│   ├── core/                    # Application configuration
+├── .github/workflows/tests.yml       # CI test workflow
+├── app/                              # FastAPI application
+│   ├── api/routes/
+│   │   ├── auth_router.py
+│   │   ├── cart_router.py
+│   │   ├── customer_router.py
+│   │   ├── delivery_router.py
+│   │   ├── item_router.py
+│   │   ├── order_router.py
+│   │   ├── report_router.py
+│   │   └── restaurant_router.py
+│   ├── core/
 │   │   ├── auth.py
 │   │   └── config.py
-│   ├── repositories/            # Data access layer
+│   ├── repositories/
 │   │   ├── commerce_repository.py
 │   │   ├── item_repository.py
 │   │   ├── json_storage.py
 │   │   └── restaurant_repository.py
-│   ├── schemas/                 # Pydantic models and enums
+│   ├── schemas/
 │   │   ├── authorization.py
 │   │   ├── cart.py
 │   │   ├── cuisine.py
 │   │   ├── customer.py
+│   │   ├── delivery.py
 │   │   ├── item.py
 │   │   ├── item_category.py
 │   │   ├── order.py
+│   │   ├── report.py
 │   │   └── restaurant.py
-│   ├── services/                # Application business logic
+│   ├── services/
 │   │   ├── auth_service.py
 │   │   ├── cart_service.py
 │   │   ├── commerce_services.py
 │   │   ├── customer_service.py
+│   │   ├── delivery_service.py
 │   │   ├── item_service.py
 │   │   ├── order_service.py
+│   │   ├── report_service.py
 │   │   ├── restaurant_service.py
 │   │   └── util.py
-│   └── main.py                  # FastAPI application entry point
-├── .github/
-│   └── workflows/
-│       └── tests.yml             # Automated test workflow
-├── data/                        # Representative JSON data
-│   ├── commerce.json
+│   └── main.py
+├── data/                             # Local Python development data
 │   ├── items.json
 │   └── restaurants.json
-├── docs/                        # Project documentation
-│   └── PROVENANCE.md
-├── scrum/                       # Team documentation
-│   └── team-agreement.md
-├── tests/                       # Automated tests
-│   └── test_main.py
-├── web/                         # Basic frontend
-│   ├── index.html                # Restaurant search and listing
-│   └── restaurant.html           # Restaurant details and menu
-├── requirements.txt             # Python dependencies
-├── README.md                    # Project documentation
-└── .gitignore                   # Git ignore rules
+├── docs/
+│   ├── M2 Log.md
+│   ├── M3_log.md
+│   ├── PROVENANCE.md
+│   └── milestone3/
+│       ├── backend/Dockerfile
+│       ├── data/                     # Persistent M3 Docker data
+│       │   ├── commerce.json
+│       │   ├── items.json
+│       │   └── restaurants.json
+│       ├── frontend/
+│       │   ├── Dockerfile
+│       │   └── nginx.conf
+│       ├── create_demo_data.py
+│       ├── docker-compose.yml
+│       ├── README.md
+│       └── reporting.md
+├── scrum/team-agreement.md
+├── tests/                            # API, workflow, persistence, and report tests
+│   ├── conftest.py
+│   ├── test_checkout.py
+│   ├── test_commerce_m2.py
+│   ├── test_commerce_repository.py
+│   ├── test_delivery_api.py
+│   ├── test_json_storage.py
+│   ├── test_m2_api_integration.py
+│   ├── test_main.py
+│   ├── test_order_lifecycle.py
+│   ├── test_reports.py
+│   └── test_shared_authentication.py
+├── web/                              # Static frontend pages
+│   ├── index.html
+│   ├── m2.html
+│   ├── reports.html
+│   └── restaurant.html
+├── .dockerignore
+├── .gitignore
+├── compose.yaml                      # Root Compose entry point
+├── requirements.txt
+└── README.md
 ```
 
 
@@ -222,6 +256,22 @@ python -m pytest -q
 
 Open http://127.0.0.1:8000/reports.html and sign in with an existing
 admin account. The restaurant homepage also links to Admin Reports.
+
+### Delivery management
+
+Open http://localhost:8080/m2.html to use the delivery-management frontend.
+Sign in with an existing admin account (shown at beginning of document) to
+show the Order management and Delivery management controls.
+Customer accounts can place and view orders,
+but cannot create deliveries, assign drivers, or update delivery progress.
+
+To manage a delivery:
+
+1. Progress the order through `confirmed`, `preparing`, and `ready`.
+2. Enter the order ID and select Create delivery.
+3. Enter a driver ID and select Assign driver.
+4. Select Mark out for delivery, then Complete delivery.
+5. Retrieve delivery to inspect the current delivery record.
 
 Reports include:
 - Revenue grouped by restaurant, counting delivered orders only.

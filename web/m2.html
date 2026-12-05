@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Food Delivery — M2 Demo</title>
 <style>body{font:16px system-ui;max-width:780px;margin:30px auto;padding:0 14px}input,button,select{margin:5px;padding:8px}fieldset{margin-bottom:14px}pre{white-space:pre-wrap;background:#f3f3f3;padding:14px}button{cursor:pointer}</style>
-</head><body><h1>Food Delivery</h1><p>Milestone 2 customer-to-order demonstration</p>
+</head><body><p><a href="/">Back to restaurants</a></p><h1>Food Delivery</h1><p>Milestone 2 customer-to-order demonstration</p>
 <fieldset><legend>1. Register / Sign in</legend><input id="name" placeholder="Name" value="Demo Customer"><input id="email" type="email" placeholder="Email"><input id="password" type="password" placeholder="Password (8+ chars)"><input id="address" placeholder="Delivery address"><button onclick="register()">Register</button><button onclick="login()">Sign in</button>
 
     <!--quick login for test purpose.-->
@@ -37,6 +37,26 @@
     </div>
 
     <p>Progress orders one step at a time: created → confirmed → preparing → ready.</p>
+</fieldset>
+
+<fieldset id="delivery-management" hidden>
+    <legend>6. Delivery management — Admin</legend>
+
+    <label for="delivery-order-id">Order ID:</label>
+    <input id="delivery-order-id" placeholder="Paste an order ID">
+
+    <label for="driver-id">Driver ID:</label>
+    <input id="driver-id" placeholder="e.g. driver-1">
+
+    <div>
+        <button onclick="createDelivery()">Create delivery</button>
+        <button onclick="retrieveDelivery()">Retrieve delivery</button>
+        <button onclick="assignDeliveryDriver()">Assign driver</button>
+        <button onclick="updateDeliveryStatus('out_for_delivery')">Mark out for delivery</button>
+        <button onclick="updateDeliveryStatus('delivered')">Complete delivery</button>
+    </div>
+
+    <p>Delivery workflow: ready order → create → assign driver → out for delivery → delivered.</p>
 </fieldset>
 
 <pre id="status">Ready.</pre>
@@ -244,9 +264,12 @@ function showOrderManagement(profile) {
     const isAdmin = profile?.role === 'admin';
 
     $('order-management').hidden = !isAdmin;
+    $('delivery-management').hidden = !isAdmin;
 
     if (!isAdmin) {
         $('managed-order-id').value = '';
+        $('delivery-order-id').value = '';
+        $('driver-id').value = '';
     }
 }
 
@@ -327,6 +350,86 @@ async function progressOrder(status) {
         'PATCH',
         { status }
     );
+}
+
+function getDeliveryOrderId() {
+    const orderId = $('delivery-order-id').value.trim();
+
+    if (!orderId) {
+        $('status').textContent = 'Enter an order ID first.';
+        return null;
+    }
+
+    return orderId;
+}
+
+async function runDeliveryAction(action) {
+    try {
+        const result = await action();
+        $('status').textContent = JSON.stringify(result, null, 2);
+        return result;
+    } catch (error) {
+        $('status').textContent = `Delivery update failed: ${error.message}`;
+        return null;
+    }
+}
+
+async function createDelivery() {
+    const orderId = getDeliveryOrderId();
+    if (!orderId) return;
+
+    return runDeliveryAction(() => api(
+        `/orders/${encodeURIComponent(orderId)}/delivery`,
+        'POST'
+    ));
+}
+
+async function retrieveDelivery() {
+    const orderId = getDeliveryOrderId();
+    if (!orderId) return;
+
+    return runDeliveryAction(() => api(
+        `/orders/${encodeURIComponent(orderId)}/delivery`
+    ));
+}
+
+async function assignDeliveryDriver() {
+    const orderId = getDeliveryOrderId();
+    if (!orderId) return;
+
+    const driverId = $('driver-id').value.trim();
+    if (!driverId) {
+        $('status').textContent = 'Enter a driver ID first.';
+        return;
+    }
+
+    return runDeliveryAction(() => api(
+        `/orders/${encodeURIComponent(orderId)}/delivery/driver`,
+        'PATCH',
+        { driver_id: driverId }
+    ));
+}
+
+async function updateDeliveryStatus(status) {
+    const orderId = getDeliveryOrderId();
+    if (!orderId) return;
+
+    return runDeliveryAction(async () => {
+        const delivery = await api(
+            `/orders/${encodeURIComponent(orderId)}/delivery/status`,
+            'PATCH',
+            { status }
+        );
+
+        try {
+            showOrders(await api('/orders'));
+        } catch (error) {
+            $('status').textContent =
+                `Delivery saved, but order refresh failed: ${error.message}`;
+        }
+
+        return delivery;
+    });
 }
 
 async function orders() {
