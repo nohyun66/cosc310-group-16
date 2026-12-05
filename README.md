@@ -78,6 +78,18 @@ Press `Ctrl+C` to exit the application.
 | `POST` | `/checkout` | Create an order from the cart |
 | `GET` | `/orders` | List the customer's orders |
 | `GET` | `/orders/{order_id}` | Get one of the customer's orders |
+<<<<<<< HEAD
+| `POST` | `/orders/{order_id}/delivery` | Create a delivery for a ready order; admin only |
+| `GET` | `/orders/{order_id}/delivery` | Get delivery information; order owner or admin |
+| `PATCH` | `/orders/{order_id}/delivery/driver` | Assign a driver before dispatch; admin only |
+| `PATCH` | `/orders/{order_id}/delivery/status` | Dispatch or complete delivery and update the order; admin only |
+| `GET` | `/reports/revenue` | Delivered-order revenue grouped by restaurant; admin only |
+| `GET` | `/reports/top-items` | Item quantities across non-cancelled orders; admin only |
+| `GET` | `/reports/order-counts` | Order counts grouped by status; admin only |
+=======
+| `PATCH` | `/orders/{order_id}/status` | Admin: progress an order through its allowed states |
+| `POST` | `/orders/{order_id}/cancel` | Cancel an eligible order belonging to the signed-in user |
+>>>>>>> origin/main
 
 Protected endpoints require a bearer token. To receive one, login with valid credentials 
 and a token will be included in the response body.
@@ -190,4 +202,27 @@ To run the tests:
 
 ```powershell
 python -m pytest -q
+```
+
+## Milestone 3 — Reporting
+
+Open http://127.0.0.1:8000/reports.html and sign in with an existing
+admin account. The restaurant homepage also links to Admin Reports.
+
+Reports include:
+- Revenue grouped by restaurant, counting delivered orders only.
+- Most-ordered items, counting quantities across non-cancelled orders.
+- Order counts grouped by status, including cancelled orders.
+
+Reports calculate results from saved order snapshots without modifying
+data or looking up current menu prices. Empty results display
+"No data to report." Revenue remains empty until delivered orders exist.
+
+Calculation rules and tie handling are documented in
+[Reporting API](docs/milestone3/reporting.md).
+
+Run the reporting tests:
+
+```powershell
+python -m pytest tests/test_reports.py -v
 ```
