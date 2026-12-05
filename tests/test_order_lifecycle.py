@@ -16,6 +16,7 @@ def order_api(tmp_path, monkeypatch):
         "id": "order-1",
         "customer_id": "customer-1",
         "restaurant_id": "1",
+        "restaurant_name": "Test Restaurant",
         "delivery_address": "123 Demo Street",
         "items": [
             {
