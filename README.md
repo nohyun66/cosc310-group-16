@@ -6,6 +6,19 @@
 
 Python `3.13.0`
 
+## Docker
+
+After building or loading the images, start from the repository root:
+
+```powershell
+docker compose up -d
+```
+
+See [M3 deployment instructions](docs/milestone3/README.md) for loading
+the supplied images, demo accounts, persistent data, and testing.
+
+The Python setup below is for running the application without Docker.
+
 ## Setup instructions
 
 Clone repo to location of your choice.

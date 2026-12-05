@@ -1,0 +1,26 @@
+{
+  "customers": {
+    "7e8bd561-eb13-43ee-b203-1f9038806091": {
+      "id": "7e8bd561-eb13-43ee-b203-1f9038806091",
+      "email": "testcart03@example.com",
+      "name": "Test Customer",
+      "address": "123 Test Street, Kelowna",
+      "active": true,
+      "role": "customer",
+      "salt": "1682881a5a8a676cd66d8998fdc8b207",
+      "password_hash": "9589e199c30683bea97f357898f42653e5cb3435a2f02e90ea78ca006ec925dd"
+    },
+    "93e923ba-c81e-4a62-8ed8-0533953223a3": {
+      "id": "93e923ba-c81e-4a62-8ed8-0533953223a3",
+      "email": "admin@example.com",
+      "name": "Demo Admin",
+      "address": "123 Test Street, Kelowna",
+      "active": true,
+      "role": "admin",
+      "salt": "1d1d1e749d0a7b3732e5b900a5801f21",
+      "password_hash": "8d92dacfebfe3afcd6629a0171df80cf3d5852c7e9f3151e4a01ce94221248e6"
+    }
+  },
+  "carts": {},
+  "orders": {}
+}
