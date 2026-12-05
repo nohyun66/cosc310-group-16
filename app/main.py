@@ -8,6 +8,7 @@ from app.api.routes.auth_router import router as auth_router
 from app.api.routes.customer_router import router as customer_router
 from app.api.routes.cart_router import router as cart_router
 from app.api.routes.order_router import router as order_router
+from app.api.routes.report_router import router as report_router
 from app.api.routes.delivery_router import router as delivery_router
 
 app = FastAPI(
@@ -21,6 +22,7 @@ app.include_router(auth_router)
 app.include_router(customer_router)
 app.include_router(cart_router)
 app.include_router(order_router)
+app.include_router(report_router)
 app.include_router(delivery_router)
 
 @app.get("/health")
