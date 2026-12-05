@@ -78,6 +78,7 @@ Press `Ctrl+C` to exit the application.
 | `POST` | `/checkout` | Create an order from the cart |
 | `GET` | `/orders` | List the customer's orders |
 | `GET` | `/orders/{order_id}` | Get one of the customer's orders |
+<<<<<<< HEAD
 | `POST` | `/orders/{order_id}/delivery` | Create a delivery for a ready order; admin only |
 | `GET` | `/orders/{order_id}/delivery` | Get delivery information; order owner or admin |
 | `PATCH` | `/orders/{order_id}/delivery/driver` | Assign a driver before dispatch; admin only |
@@ -85,6 +86,10 @@ Press `Ctrl+C` to exit the application.
 | `GET` | `/reports/revenue` | Delivered-order revenue grouped by restaurant; admin only |
 | `GET` | `/reports/top-items` | Item quantities across non-cancelled orders; admin only |
 | `GET` | `/reports/order-counts` | Order counts grouped by status; admin only |
+=======
+| `PATCH` | `/orders/{order_id}/status` | Admin: progress an order through its allowed states |
+| `POST` | `/orders/{order_id}/cancel` | Cancel an eligible order belonging to the signed-in user |
+>>>>>>> origin/main
 
 Protected endpoints require a bearer token. To receive one, login with valid credentials 
 and a token will be included in the response body.

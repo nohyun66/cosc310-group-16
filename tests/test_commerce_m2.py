@@ -21,7 +21,13 @@ class Items:
 
 class Restaurants:
     def get_by_id(self, rid):
-        return SimpleNamespace(id=rid, is_open=True) if rid in ('1','2') else None
+        if rid not in ('1', '2'):
+            return None
+        return SimpleNamespace(
+            id=rid,
+            name=f'Test Restaurant {rid}',
+            is_open=True,
+        )
 
 
 class StubItemService:
@@ -128,8 +134,7 @@ def test_failed_save_keeps_cart(setup, monkeypatch):
     def broken(_):
         raise OSError('simulated disk error')
     monkeypatch.setattr(repo, 'save', broken)
-    with pytest.raises(OSError):
-        svc.cart.checkout(uid)
+    expect_status(503, lambda: svc.cart.checkout(uid))
     monkeypatch.setattr(repo, 'save', original)
     assert svc.cart.cart(uid)['items'][0]['item_id'] == 'a'
     assert svc.orders.list_orders(uid) == []

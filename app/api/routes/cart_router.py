@@ -64,7 +64,13 @@ def clear_cart(user=Depends(current_user)):
     "/checkout",
     response_model=OrderResponse,
     status_code=201,
-    responses={**ERROR_401, **ERROR_403, **ERROR_404, **ERROR_409},
+    responses={
+        **ERROR_401,
+        **ERROR_403,
+        **ERROR_404,
+        **ERROR_409,
+        503: {"description": "Order save failed; cart retained"},
+    },
 )
 def checkout(user=Depends(current_user)):
     return service.checkout(user["id"])
