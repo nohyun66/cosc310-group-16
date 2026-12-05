@@ -101,32 +101,56 @@ class CartService:
         with self.repo.lock:
             db = self.repo.read()
             customer = db["customers"].get(customer_id)
-            if not customer or not customer["active"] or not customer["address"]:
+            if not customer or not customer.get("active"):
                 fail(409, "Active customer with address required")
+            address = customer.get("address")
+            if not isinstance(address, str) or not address.strip():
+                fail(409, "Active customer with address required")
+
             cart = db["carts"].get(customer_id)
-            if not cart or not cart["items"]:
+            if not cart or not cart.get("items"):
                 fail(409, "Cart is empty")
-            self.restaurant_service.get_open_restaurant(cart["restaurant_id"])
-            for item_id, qty in cart["items"].items():
-                if (
-                    qty < 1
-                    or str(self.item_service.get_available_item(item_id).restaurant_id)
-                    != cart["restaurant_id"]
-                ):
+            restaurant_id = cart.get("restaurant_id")
+            if not restaurant_id:
+                fail(409, "Cart must belong to a restaurant")
+            restaurant = self.restaurant_service.get_open_restaurant(restaurant_id)
+
+            lines = []
+            subtotal = 0
+            for item_id, quantity in cart["items"].items():
+                if type(quantity) is not int or quantity < 1:
+                    fail(409, "Cart quantities must be positive integers")
+                item = self.item_service.get_available_item(item_id)
+                if str(item.restaurant_id) != restaurant_id:
                     fail(409, "Invalid cart contents")
-            view = self._view_cart(cart)
+                unit = int(item.price)
+                line_total = quantity * unit
+                lines.append({
+                    "item_id": item_id,
+                    "name": item.name,
+                    "quantity": quantity,
+                    "unit_price_cents": unit,
+                    "line_total_cents": line_total,
+                })
+                subtotal += line_total
+
             order = {
                 "id": str(uuid4()),
                 "customer_id": customer_id,
-                "restaurant_id": cart["restaurant_id"],
-                "delivery_address": customer["address"],
-                "items": view["items"],
-                "subtotal_cents": view["subtotal_cents"],
-                "total_cents": view["total_cents"],
+                "restaurant_id": restaurant_id,
+                "restaurant_name": restaurant.name,
+                "delivery_address": address,
+                "items": lines,
+                "subtotal_cents": subtotal,
+                "total_cents": subtotal,
                 "status": "created",
                 "created_at": datetime.now(timezone.utc).isoformat(),
             }
             db["orders"][order["id"]] = order
             db["carts"].pop(customer_id, None)
-            self.repo.save(db)
+            # Both changes reach disk together through atomic JSON replacement.
+            try:
+                self.repo.save(db)
+            except OSError:
+                fail(503, "Could not save order; your cart has been kept")
             return order
